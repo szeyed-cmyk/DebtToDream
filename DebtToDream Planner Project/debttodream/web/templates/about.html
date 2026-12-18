@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}About{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>About {{ APP_NAME }}</h1>
+  <p>{{ APP_NAME }} helps you pay off debt with the Snowball or Avalanche method and save for a wedding or any big event, with a clear date for every goal.</p>
+  <dl class="kv"><dt>Version</dt><dd>{{ VERSION }}</dd><dt>Developer</dt><dd>{{ DEVELOPER }}</dd><dt>Built with</dt><dd>Python, FastAPI, SQLAlchemy, Jinja2, Chart.js, ReportLab</dd></dl>
+  <p class="muted">Results are estimates for planning only and are not financial advice.</p>
+  <a class="btn ghost" href="{{ '/dashboard' if user else '/' }}">Back</a>
+</section>
+{% endblock %}

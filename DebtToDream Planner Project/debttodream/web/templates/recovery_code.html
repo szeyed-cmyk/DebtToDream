@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% block title %}Your recovery code{% endblock %}{% block bodyclass %}auth{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  {% include "_auth_side.html" %}
+  <div class="auth-card card recovery-card">
+    {% if mode == 'reset' %}<span class="pill">Password changed</span><h1>Save your new Recovery Code</h1>
+    <p class="muted">Your password was changed and your old recovery code no longer works. This is your new code.</p>
+    {% elif mode == 'settings' %}<span class="pill">New code</span><h1>Your new Recovery Code</h1>
+    <p class="muted">Your previous recovery code no longer works.</p>
+    {% else %}<span class="pill">Account created</span><h1>Save your Recovery Code</h1>
+    <p class="muted">This code lets you reset your password if you ever forget it.</p>{% endif %}
+    <div class="code-box" id="recovery-code" data-filename="debttodream-recovery-code.txt">{{ code }}</div>
+    <div class="btn-row code-actions">
+      <button class="btn ghost" type="button" data-copy-code="recovery-code">Copy code</button>
+      <button class="btn ghost" type="button" data-download-code="recovery-code">Download .txt</button>
+    </div>
+    <p class="code-status" id="code-status" role="status" aria-live="polite"></p>
+    <div class="flash warn">Save this code somewhere safe. You will not see it again, and you'll need it if you ever forget your password.</div>
+    {% if mode == 'reset' %}<a class="btn wide" href="/login">Sign in &rarr;</a>
+    {% elif mode == 'settings' %}<a class="btn wide" href="/settings">Back to Settings &rarr;</a>
+    {% else %}<a class="btn wide" href="/dashboard">Continue to Dashboard &rarr;</a>{% endif %}
+  </div>
+</div>
+{% endblock %}

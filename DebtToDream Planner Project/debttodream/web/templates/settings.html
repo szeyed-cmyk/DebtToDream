@@ -1,0 +1,46 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}{% block title %}Settings{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Settings</h1></div></div>
+<div class="grid-2">
+  <section class="card">
+    <div class="card-head"><h2>Preferences</h2></div>
+    <form class="stack" method="post" action="/settings">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Display name<input name="display_name" value="{{ user.display_name }}" required maxlength="80"></label>
+      <label>PDF plan title<input name="plan_title" maxlength="80" value="{{ user.plan_title or 'My Plan' }}"></label>
+      <label>Currency<select name="currency">{% for code, (s, name) in currencies.items() %}<option value="{{ code }}" {{ 'selected' if code == user.currency }}>{{ code }} · {{ name }} ({{ s|trim }})</option>{% endfor %}</select></label>
+      <label>Preferred payoff strategy<select name="strategy"><option value="avalanche" {{ 'selected' if user.strategy == 'avalanche' }}>Avalanche: highest APR first (least interest)</option><option value="snowball" {{ 'selected' if user.strategy == 'snowball' }}>Snowball: smallest balance first (quick wins)</option></select></label>
+      <button class="btn" type="submit">Save settings</button>
+    </form>
+  </section>
+  <section class="card backup-card" id="backup">
+    <div class="card-head"><h2>Backup &amp; restore</h2></div>
+    <p class="muted">Download a copy of your debts, savings goals, event budgets and progress as a JSON file named with today's date. If you ever lose your calculations, import the file to restore everything.</p>
+    <div class="btn-row"><a class="btn" href="/settings/backup" download>{{ icon('pdf') }} Download backup</a></div>
+    {% if user.is_demo %}<p class="hint">Importing a backup is turned off for demo accounts. Sign up for a free account to use it.</p>
+    {% else %}<form class="stack import-form" method="post" action="/settings/backup/import" enctype="multipart/form-data" data-confirm="Importing replaces all your current debts, goals, budgets and snapshots with the backup. Continue?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Import backup file (.json, max 2 MB)<input type="file" name="backup_file" accept=".json,application/json" required></label>
+      <button class="btn ghost" type="submit">Import backup</button>
+    </form>{% endif %}
+  </section>
+  {% if not user.is_demo %}<section class="card" id="recovery">
+    <div class="card-head"><h2>Recovery code</h2></div>
+    <p class="muted">{% if user.recovery_code_hash %}You have a recovery code. If you lost it, or think someone else saw it, generate a new one. The old code stops working straight away.{% else %}Your account has no recovery code yet. Generate one so you can reset your password if you ever forget it.{% endif %}</p>
+    <form class="stack" method="post" action="/settings/recovery-code" data-confirm="Generate a new recovery code? Your previous code will stop working.">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Current password<input type="password" name="current_password" required maxlength="128" autocomplete="current-password"></label>
+      <button class="btn" type="submit">Generate new recovery code</button>
+    </form>
+  </section>{% endif %}
+  <section class="card">
+    <div class="card-head"><h2>Account</h2></div>
+    <dl class="kv"><dt>Username</dt><dd>{{ user.username }}</dd><dt>Role</dt><dd>{{ 'Admin' if user.is_admin else 'User' }}</dd></dl>
+    <div class="btn-row"><a class="btn ghost" href="/account/password">Change password</a><a class="btn ghost" href="/export.pdf">{{ icon('pdf') }} Export PDF</a></div>
+    {% if user.is_demo %}<form method="post" action="/settings/reset-demo" data-confirm="Reset all demo data?"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn ghost" type="submit">Reset demo data</button></form>{% endif %}
+    <h3>Install on your phone</h3>
+    <p class="muted"><b>Android (Chrome):</b> menu ⋮ → Install app. <b>iPhone (Safari):</b> Share → Add to Home Screen.</p>
+    <form method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn danger sm" type="submit">Sign out</button></form>
+  </section>
+</div>
+{% endblock %}

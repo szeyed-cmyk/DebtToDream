@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block title %}Edit debt{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Edit {{ debt.name }}</h1>
+  <form class="stack" method="post" action="/debts/{{ debt.id }}/edit">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Name<input name="name" required maxlength="80" value="{{ debt.name }}"></label>
+    <label>Type<select name="kind">{% for k, v in kinds.items() %}<option value="{{ k }}" {{ 'selected' if k == debt.kind }}>{{ v }}</option>{% endfor %}</select></label>
+    <label>Current balance<span class="money-input"><i>{{ cur|sym }}</i><input name="balance" inputmode="decimal" required value="{{ '%.2f'|format(debt.balance) }}"></span></label>
+    <div class="row2"><label>APR %<input name="apr" inputmode="decimal" required value="{{ '%.2f'|format(debt.apr) }}"></label>
+    <label>Minimum / month<span class="money-input"><i>{{ cur|sym }}</i><input name="min_payment" inputmode="decimal" required value="{{ '%.2f'|format(debt.min_payment) }}"></span></label></div>
+    <div class="btn-row"><button class="btn" type="submit">Save changes</button><a class="btn ghost" href="/debts">Cancel</a></div>
+  </form>
+</section>
+{% endblock %}

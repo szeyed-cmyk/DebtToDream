@@ -1,0 +1,79 @@
+{# DebtToDream Planner - Developer: Syed Abue Tayeb Al-Zeyed #}
+{% from "_icons.html" import icon, logo, logo_light %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% block title %}{{ APP_NAME }}{% endblock %} · {{ APP_NAME }}</title>
+<meta name="description" content="Plan your debt payoff with snowball or avalanche and save for your wedding or big event.">
+<meta name="theme-color" content="#1c1854">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="{{ SHORT_NAME }}">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/static/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="/static/css/app.css?v={{ VERSION }}">
+{% block head %}{% endblock %}
+</head>
+<body class="{% if user %}app{% else %}public{% endif %} {% block bodyclass %}{% endblock %} pg-{{ path.strip('/').split('/')[0] or 'home' }}">
+{% if user %}
+<aside class="sidebar">
+  <a class="brand" href="/dashboard">{{ logo_light() }}<span>DebtToDream<small>Planner</small></span></a>
+  <nav>
+    <a href="/dashboard" class="nav-home {{ 'on' if path == '/dashboard' }}">{{ icon('home') }}Dashboard</a>
+    <a href="/debts" class="nav-debts {{ 'on' if path.startswith('/debts') }}">{{ icon('card') }}My Debts</a>
+    <a href="/plan" class="nav-plan {{ 'on' if path.startswith('/plan') }}">{{ icon('plan') }}Payoff Plan</a>
+    <a href="/goals" class="nav-goals {{ 'on' if path.startswith('/goals') }}">{{ icon('goal') }}Savings Goals</a>
+    <a href="/events" class="nav-events {{ 'on' if path.startswith('/events') }}">{{ icon('ring') }}Event budget</a>
+    <a href="/charts" class="nav-charts {{ 'on' if path.startswith('/charts') }}">{{ icon('chart') }}Reports &amp; Charts</a>
+    <a href="/export.pdf" class="nav-pdf">{{ icon('pdf') }}Export PDF</a>
+    <a href="/settings" class="nav-settings {{ 'on' if path.startswith('/settings') or path.startswith('/account') }}">{{ icon('gear') }}Settings</a>
+    {% if user.is_admin %}<a href="/admin" class="nav-admin {{ 'on' if path.startswith('/admin') }}">{{ icon('users') }}Admin</a>{% endif %}
+  </nav>
+  <div class="side-dream">{{ icon("heart") }}<span>Your Dreams<br>are Possible!<small>Plan smart. Achieve more.</small></span></div>
+  <div class="side-foot">
+    <div class="who"><span class="avatar">{{ (user.display_name or user.username)[:1]|upper }}</span><span>{{ user.display_name or user.username }}<small>{{ 'Admin' if user.is_admin else 'Personal plan' }}</small></span></div>
+    <form method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="linkbtn" type="submit">{{ icon('logout') }}Sign out</button></form>
+  </div>
+</aside>
+<header class="topbar">
+  <a class="brand sm" href="/dashboard">{{ logo("logo sm") }}<span class="hello"><b>Hello, {{ (user.display_name or user.username).split(" ")[0] }}!</b><small>DebtToDream Planner</small></span></a>
+  <div class="top-actions">
+    <a href="/charts" aria-label="Charts">{{ icon('chart') }}</a>
+    <a href="/export.pdf" aria-label="Export PDF">{{ icon('pdf') }}</a>
+    <a href="/settings" aria-label="Settings">{{ icon('gear') }}</a>
+  </div>
+</header>
+{% endif %}
+{% if user %}
+<div class="workspace-bar">
+  <div class="wb-hello"><b>Welcome back, {{ user.display_name or user.username }}!</b></div>
+  <div class="wb-user">
+    <a class="wb-profile" href="/settings"><span class="avatar">{{ (user.display_name or user.username)[:1]|upper }}</span><span>{{ user.display_name or user.username }}<small>{{ 'Admin' if user.is_admin else 'Personal plan' }}</small></span></a>
+    <form method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="wb-logout" type="submit" aria-label="Sign out" title="Sign out">{{ icon('logout') }}</button></form>
+  </div>
+</div>
+{% endif %}
+<main class="{% if user %}content{% else %}pub{% endif %}">
+  {% if DEMO_MODE and user and user.is_demo %}<div class="demo-ribbon">Demo account with sample data. Changes are private to this session.</div>{% endif %}
+  {% for kind, msg in flashes %}<div class="flash {{ kind }}" role="status">{{ msg }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+  {% if user %}<footer class="app-foot">{{ APP_NAME }} · <a href="/about">About</a> · Developer: {{ DEVELOPER }}</footer>{% endif %}
+</main>
+{% if user %}
+<nav class="bottomnav" aria-label="Main">
+  <a href="/dashboard" class="{{ 'on' if path == '/dashboard' }}">{{ icon('home') }}<span>Home</span></a>
+  <a href="/debts" class="{{ 'on' if path.startswith('/debts') }}">{{ icon('card') }}<span>Debts</span></a>
+  <a href="/plan" class="{{ 'on' if path.startswith('/plan') }}">{{ icon('plan') }}<span>Plan</span></a>
+  <a href="/goals" class="{{ 'on' if path.startswith('/goals') }}">{{ icon('goal') }}<span>Goals</span></a>
+  <a href="/events" class="{{ 'on' if path.startswith('/events') }}">{{ icon('ring') }}<span>Budget</span></a>
+</nav>
+{% endif %}
+<script src="/static/js/app.js?v={{ VERSION }}" defer></script>
+{% block scripts %}{% endblock %}
+{% if FRAMED %}<script src="https://vibe96.com/js/v96-demo.js" defer></script>{% endif %}
+</body>
+</html>

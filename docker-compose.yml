@@ -1,0 +1,33 @@
+# DebtToDream Planner - Docker Compose (app + PostgreSQL). Developer: Syed Abue Tayeb Al-Zeyed
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: debttodream
+      POSTGRES_USER: debttodream
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U debttodream"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+  app:
+    build: "./DebtToDream Planner Project"
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
+      DATABASE_URL: postgresql://debttodream:${POSTGRES_PASSWORD}@db:5432/debttodream
+      DEMO_MODE: ${DEMO_MODE:-false}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+      FRAME_ANCESTORS: ${FRAME_ANCESTORS:-}
+      SESSION_COOKIE_SECURE: "false"
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  pgdata:

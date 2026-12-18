@@ -1,0 +1,102 @@
+{% extends "base.html" %}{% from "_icons.html" import icon, logo, logo_light %}{% block title %}Debt payoff &amp; wedding savings planner{% endblock %}
+{% block content %}
+<header class="lp-nav">
+  <a class="brand" href="/">{{ logo() }}<span>DebtToDream<small>Planner</small></span></a>
+  <nav><a href="#about">About</a><a href="#methods">Snowball vs Avalanche</a><a href="#features">Features</a>{% if user %}<a class="btn sm" href="/dashboard">Open my plan</a>{% else %}<a href="/login">Sign in</a>{% endif %}</nav>
+</header>
+
+<section class="hero sales-hero">
+  <div class="hero-copy">
+    <div class="hero-brand big">{{ logo() }}<span><h1><b class="navy">DebtToDream</b> <b class="purple">Planner</b></h1><i class="tagline-script">Plan Smart. Achieve More.<svg class="gold-underline" viewBox="0 0 220 14" aria-hidden="true" preserveAspectRatio="none"><path d="M4 9 C50 2, 120 2, 216 7" fill="none" stroke="#f5b400" stroke-width="5" stroke-linecap="round"/></svg></i></span></div>
+    <span class="pill tagline">Pay Off Debt &bull; Save for Your Wedding &bull; Plan Your Dream Life</span>
+    <ul class="hero-features">
+      <li><span class="hf-ico hf-purple">{{ icon('card') }}</span><span><b>Manage Your Debt</b><small>Compare Snowball or Avalanche payoff plans</small></span></li>
+      <li><span class="hf-ico hf-green">{{ icon('heart') }}</span><span><b>Save for Your Big Day</b><small>Set a goal, target date &amp; monthly amount</small></span></li>
+      <li><span class="hf-ico hf-orange">{{ icon('chart') }}</span><span><b>Track Progress</b><small>See your journey with clear interactive charts</small></span></li>
+      <li><span class="hf-ico hf-teal">{{ icon('pdf') }}</span><span><b>Export Your Plan</b><small>Download a custom-titled PDF or dated JSON backup</small></span></li>
+    </ul>
+  </div>
+
+  <div class="demo-card card" id="demo-login">
+    {% if user %}
+      <span class="pill">Welcome back</span>
+      <h2>Your plan is waiting</h2>
+      <p class="muted">Continue where you left off.</p>
+      <a class="btn wide lg demo-submit" href="/dashboard">Open my plan {{ icon('arrow') }}</a>
+    {% elif DEMO_MODE %}
+      <div class="demo-card-head"><span class="live-dot"></span><span>Live Demo Login</span></div>
+      <h2>Try the full app in one click</h2>
+      <p class="muted">No sign-up needed. Your demo is private and uses sample data.</p>
+      {% if demo_error %}<div class="flash error" role="alert">{{ demo_error }}</div>{% endif %}
+      <button class="demo-user-block" type="button" id="demo-user-block" data-fill-demo aria-controls="demo-username">
+        <span class="dub-avatar">{{ icon('users') }}</span>
+        <span class="dub-text"><b>Demo User</b><small>Username: <code>demo</code></small><small>Password: <code>&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</code></small></span>
+        <span class="dub-badge">Click to auto-fill</span>
+      </button>
+      <form class="stack demo-form" method="post" action="/demo/login">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="demo_fill" id="demo-fill" value="">
+        <label for="demo-username">Username<input id="demo-username" name="username" maxlength="40" autocomplete="username" autocapitalize="none" required></label>
+        <label for="demo-password">Password<input id="demo-password" name="password" type="password" maxlength="128" autocomplete="current-password" required></label>
+        <button class="btn wide lg demo-submit" type="submit" id="demo-submit">Sign In to Live Demo {{ icon('arrow') }}</button>
+      </form>
+      <p class="demo-links muted center">{% if ALLOW_SIGNUP %}<a href="/signup">Create account</a> &middot; {% endif %}<a href="/login">Sign in to your own account</a></p>
+    {% else %}
+      <span class="pill">Get started</span>
+      <h2>Sign in to your plan</h2>
+      <a class="btn wide lg demo-submit" href="/login">Sign in {{ icon('arrow') }}</a>
+      {% if ALLOW_SIGNUP %}<p class="demo-links muted center"><a href="/signup">Create account</a></p>{% endif %}
+    {% endif %}
+  </div>
+</section>
+
+<section id="about" class="about-app card">
+  <h2>What is DebtToDream Planner?</h2>
+  <p>DebtToDream Planner is a simple money planner for individuals and couples. List every debt with its balance, interest rate and minimum payment, and it shows the exact month you can be debt-free and how much interest you will pay. At the same time, set savings goals such as a wedding fund, and plan a wedding or event budget category by category. Everything lives in one colorful dashboard that works on PC, tablet and phone, and you can export your plan as a PDF or keep a dated backup.</p>
+</section>
+
+<section id="methods" class="methods-sec">
+  <h2>Two proven ways to pay off debt</h2>
+  <p class="muted center">Choose the strategy that suits you. You can switch any time.</p>
+  <div class="method-compare">
+    <article class="card mc snow">
+      <div class="mc-head"><span class="mc-ico">{{ icon('goal') }}</span><div><h3>Snowball</h3><small>Smallest Balance First</small></div></div>
+      <p>Pay off your smallest debt first for quick wins and motivation, while freed-up minimums roll over automatically to the next debt.</p>
+    </article>
+    <article class="card mc aval">
+      <div class="mc-head"><span class="mc-ico">%</span><div><h3>Avalanche</h3><small>Highest APR First</small></div></div>
+      <p>Target your highest-interest debt first to save the most money on interest and reach your debt-free date faster.</p>
+    </article>
+  </div>
+</section>
+
+<section id="features" class="features">
+  <h2>Everything you need to go from debt to dream</h2>
+  <div class="feature-grid showcase">
+    <article class="card feat p-sky">{{ icon('chart') }}<h3>4-KPI Dashboard &amp; Charts</h3><p>Total debt, debt progress, savings goal and target date at a glance, plus payoff and progress charts.</p></article>
+    <article class="card feat p-pink">{{ icon('ring') }}<h3>10-Category Wedding/Event Budget</h3><p>Ready-made categories with planned vs actual amounts and clear over-budget warnings.</p></article>
+    <article class="card feat p-mint">{{ icon('goal') }}<h3>Savings Goals &amp; Pace Tracker</h3><p>Set a target and date, see the monthly amount needed and whether you are on track.</p></article>
+    <article class="card feat p-peach">{{ icon('pdf') }}<h3>Editable PDF &amp; Dated Backup/Import</h3><p>Give your PDF plan your own title, and download or restore a dated JSON backup.</p></article>
+    <article class="card feat p-lav">{{ icon('shield') }}<h3>One-Time Recovery Code</h3><p>Reset a forgotten password with your recovery code. No email or mail server needed.</p></article>
+    <article class="card feat p-teal">{{ icon('phone') }}<h3>Installable Mobile PWA</h3><p>Install it like an app and use it comfortably on PC, tablet and mobile.</p></article>
+  </div>
+</section>
+
+<section id="how" class="how card">
+  <h2>How it works</h2>
+  <ol class="steps"><li><b>Add your debts</b><span>Balance, APR and minimum for each one, plus any extra you can pay monthly.</span></li><li><b>Pick a strategy</b><span>Snowball for quick wins or Avalanche to pay the least interest.</span></li><li><b>Set your goals</b><span>Wedding fund, emergency fund or any event, with target dates.</span></li><li><b>Track &amp; adjust</b><span>Log deposits and monthly snapshots and watch the charts move.</span></li></ol>
+</section>
+
+<section class="cta-banner">
+  <div class="cta-copy">
+    <div class="cta-title"><span class="cta-ico"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="28" width="8" height="14" rx="2" fill="#fff"/><rect x="19" y="20" width="8" height="22" rx="2" fill="#fff" opacity=".85"/><rect x="32" y="11" width="8" height="31" rx="2" fill="#fff" opacity=".7"/><path d="M7 22 L20 14 L27 18 L42 5" fill="none" stroke="#fcd34d" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M35 4 L43 4 L43 12" fill="none" stroke="#fcd34d" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <h2>Take Control of Your Finances and Plan Your Dream Wedding!</h2></div>
+    <ul class="cta-badges"><li><span class="ck">{{ icon('check') }}</span>Easy to Use</li><li><span class="ck">{{ icon('check') }}</span>Beginner-Friendly</li><li><span class="ck">{{ icon('check') }}</span>Perfect for Individuals</li></ul>
+  </div>
+  {% if DEMO_MODE and not user %}<a class="btn cta-btn" href="#demo-login">Try Live Demo &uarr;</a>
+  {% elif user %}<a class="btn cta-btn" href="/dashboard">Open my plan &rarr;</a>
+  {% else %}<a class="btn cta-btn" href="/login">Sign in &rarr;</a>{% endif %}
+</section>
+
+<footer class="lp-foot">{{ APP_NAME }} · <a href="/about">About</a> · Developer: {{ DEVELOPER }}</footer>
+{% endblock %}

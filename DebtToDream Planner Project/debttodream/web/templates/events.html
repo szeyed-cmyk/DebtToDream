@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}{% block title %}Event budget{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Wedding &amp; event budgets</h1><p class="muted">Plan every category and see what's left.</p></div></div>
+<div class="grid-2 wide-left">
+  <section>{% for e, s in items %}
+    <a class="card goal-card" href="/events/{{ e.id }}"><div class="card-head"><h2>{{ e.name }}</h2><span class="badge {{ 'behind' if s.over_total else 'on_track' }}">{{ 'Over budget' if s.over_total else 'Within budget' }}</span></div>
+      <div class="mini-kpis"><div><small>Date</small><b>{{ e.event_date.strftime('%d %b %Y') }}</b></div><div><small>Budget</small><b>{{ s.total|money(cur, 0) }}</b></div><div><small>Remaining</small><b>{{ s.remaining|money(cur, 0) }}</b></div></div>
+      <progress max="100" value="{{ s.percent }}"></progress></a>
+  {% else %}<div class="card"><p class="empty">No events yet. Create one for your wedding, birthday, trip or any big day.</p></div>{% endfor %}</section>
+  <section class="card">
+    <div class="card-head"><h2>{{ icon('plus') }} New event</h2></div>
+    <form class="stack" method="post" action="/events">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Event name<input name="name" required maxlength="80" placeholder="e.g. Our Wedding"></label>
+      <label>Date<input type="date" name="event_date" required value="{{ default_date }}"></label>
+      <label>Total budget<span class="money-input"><i>{{ cur|sym }}</i><input name="total_budget" inputmode="decimal" required placeholder="20000"></span></label>
+      <label>Linked savings goal<select name="goal_id"><option value="">None</option>{% for g in goals %}<option value="{{ g.id }}">{{ g.name }}</option>{% endfor %}</select></label>
+      <label class="check"><input type="checkbox" name="preset" value="none"> Start empty (skip the 10 wedding categories)</label>
+      <button class="btn wide" type="submit">Create event</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

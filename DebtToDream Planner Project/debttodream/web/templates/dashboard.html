@@ -1,0 +1,81 @@
+{% extends "base.html" %}{% from "_icons.html" import icon, ring %}{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Dashboard</h1><p class="muted">Track your progress and reach your goals.</p></div>
+<a class="btn ghost sm" href="/export.pdf">{{ icon('pdf') }} Export PDF</a></div>
+<div class="kpis">
+  <a class="kpi k-blue" href="/debts">
+    <span class="kpi-ico">{{ icon('card') }}</span>
+    <span class="kpi-body"><span class="kpi-label">Total Debt</span><span class="kpi-value">{{ total_debt|money(cur, 0) }}</span>
+      <span class="kpi-sub">{{ debts|length }} debt{{ '' if debts|length == 1 else 's' }} · {{ debts_left }} left to pay</span></span>
+    <span class="kpi-arrow">{{ icon('arrow') }}</span>
+  </a>
+  <a class="kpi k-green" href="/plan">
+    <span class="kpi-ico">{{ icon('check') }}</span>
+    <span class="kpi-body"><span class="kpi-label">Debt Progress</span><span class="kpi-value">{{ paid_amount|money(cur, 0) }}</span>
+      <span class="kpi-sub">{{ paid_label }}</span></span>
+    {{ ring(payoff_pct, "rg-green", "kpi-ring") }}
+    <span class="kpi-arrow">{{ icon('arrow') }}</span>
+  </a>
+  <a class="kpi k-pink" href="/goals">
+    <span class="kpi-ico">{{ icon('heart') }}</span>
+    <span class="kpi-body"><span class="kpi-label">Savings Goal</span><span class="kpi-value">{{ (goal_target if wedding_goal else target)|money(cur, 0) }}</span>
+      <span class="kpi-sub">{{ wedding_goal.name if wedding_goal else 'Add a goal' }}{% if wedding_goal %} · {{ goal_saved|money(cur, 0) }} saved{% endif %}</span></span>
+    {{ ring(goal_pct if wedding_goal else saved_pct, "rg-pink", "kpi-ring") }}
+    <span class="kpi-arrow">{{ icon('arrow') }}</span>
+  </a>
+  <a class="kpi k-peach" href="{{ '/events' if event else '/goals' }}">
+    <span class="kpi-ico">{{ icon('calendar') }}</span>
+    <span class="kpi-body"><span class="kpi-label">{{ target_label }}</span>
+      <span class="kpi-value">{% if target_date %}{{ target_date.strftime('%b %Y') }}{% else %}-{% endif %}</span>
+      <span class="kpi-sub">{% if event %}{{ event.name }}{% elif wedding_goal %}{{ wedding_goal.name }}{% else %}{{ chosen|title }} plan{% endif %}</span></span>
+    <span class="kpi-arrow">{{ icon('arrow') }}</span>
+  </a>
+</div>
+{% for w in plan.warnings %}<div class="flash warn">{{ icon('alert') }} {{ w }}</div>{% endfor %}
+<div class="grid-2 dash-charts">
+  <section class="card payoff-card">
+    <div class="card-head"><h2>Debt Payoff Progress</h2><a href="/plan">Full plan {{ icon('arrow') }}</a></div>
+    {% if debts %}
+    <div class="payoff-grid">
+      <div class="big-ring"><canvas id="payoffRing" aria-label="Debt payoff progress ring"></canvas>
+        <div class="big-ring-label"><b>{{ payoff_pct }}%</b><small>Paid so far</small></div></div>
+      <div class="payoff-legend">
+        <div><small><i class="dotc g"></i>{{ paid_label }}</small><b>{{ paid_amount|money(cur, 0) }}</b></div>
+        <div><small><i class="dotc l"></i>Remaining</small><b>{{ total_debt|money(cur, 0) }}</b></div>
+      </div>
+    </div>
+    <div class="free-pill">{{ icon('calendar') }} <span>Est. Debt-Free Date: <b>{% if plan.debt_free_date %}{{ plan.debt_free_date.strftime('%b %Y') }}{% else %}Not reached{% endif %}</b></span></div>
+    {% else %}<p class="empty">Add your first debt to see your progress. <a href="/debts">Add debts</a></p>{% endif %}
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Your Financial Progress</h2><a href="/charts">Reports {{ icon('arrow') }}</a></div>
+    {% if fin.labels|length > 0 and (fin_is_actual or debts) %}<div class="chart-box fin-box"><canvas id="finChart" aria-label="Debt and savings progress chart"></canvas></div>
+    {% if not fin_is_actual %}<p class="hint">Projected from your {{ chosen|title }} plan. Log monthly progress to chart your real balances.</p>{% endif %}
+    {% else %}<p class="empty">Add debts or log progress to see your chart.</p>{% endif %}
+  </section>
+</div>
+<script type="application/json" id="fin-data">{{ fin|tojson }}</script>
+<script type="application/json" id="ring-data">{{ {'paid': payoff_pct}|tojson }}</script>
+<section class="card next-card">
+  <div class="card-head"><h2>Next steps</h2><small class="muted">{{ steps|length }} suggestions for you</small></div>
+  <div class="steps-grid">{% set icos = ['plan', 'goal', 'ring', 'chart'] %}{% for title, body, href in steps %}
+    <a class="step-card s{{ loop.index }}" href="{{ href }}"><span class="step-ico">{{ icon(icos[(loop.index - 1) % 4]) }}</span><span><b>{{ title }}</b><small>{{ body }}</small></span><span class="go">{{ icon('arrow') }}</span></a>
+  {% endfor %}</div>
+</section>
+<div class="grid-2">
+  <section class="card">
+    <div class="card-head"><h2>Savings Goals</h2><a href="/goals">All goals {{ icon('arrow') }}</a></div>
+    {% for c in cards %}<a class="goal-row" href="/goals/{{ c.goal.id }}"><div><b>{{ c.goal.name }}</b><small>{{ c.goal.current_saved|money(cur, 0) }} of {{ c.goal.target_amount|money(cur, 0) }} · by {{ c.goal.target_date.strftime('%b %Y') }}</small><progress max="100" value="{{ c.s.percent }}"></progress></div><span class="badge {{ c.s.status }}">{{ c.label }}</span></a>
+    {% else %}<p class="empty">No goals yet. <a href="/goals">Create one</a></p>{% endfor %}
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>{{ event.name if event else 'Event Budget' }}</h2>{% if event %}<a href="/events/{{ event.id }}">Open {{ icon('arrow') }}</a>{% endif %}</div>
+    {% if ev %}
+      <div class="mini-kpis budget-bar"><div><small>Total budget</small><b>{{ ev.total|money(cur, 0) }}</b></div><div><small>Spent</small><b>{{ ev.actual|money(cur, 0) }}</b></div><div><small>Remaining</small><b class="{{ 'bad' if ev.remaining < 0 else 'good' }}">{{ ev.remaining|money(cur, 0) }}</b></div></div>
+      <progress class="{{ 'over' if ev.over_total }}" max="100" value="{{ ev.percent }}"></progress>
+      {% for c in ev.over_cats %}<div class="flash warn sm">{{ icon('alert') }} {{ c.name }} is over budget by {{ (c.actual - c.planned)|money(cur) }}</div>{% else %}<p class="muted">All categories are within plan.</p>{% endfor %}
+    {% else %}<p class="empty">Planning a wedding or event? <a href="/events">Create a budget</a></p>{% endif %}
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/vendor/chart.umd.min.js" defer></script><script src="/static/js/charts.js?v={{ VERSION }}" defer></script>{% endblock %}

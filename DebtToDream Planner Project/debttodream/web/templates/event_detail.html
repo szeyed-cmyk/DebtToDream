@@ -1,0 +1,61 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}{% block title %}{{ event.name }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><a class="back" href="/events?list=1">← All events</a><h1>{{ event.name }}</h1><p class="muted">{{ icon('calendar') }} {{ event.event_date.strftime('%A, %d %B %Y') }} · {% if days >= 0 %}{{ days }} days to go{% else %}{{ -days }} days ago{% endif %}</p></div></div>
+<div class="stats">
+  <div class="stat card c-violet"><small>Total budget</small><b>{{ s.total|money(cur, 0) }}</b><span class="muted">Planned {{ s.planned|money(cur, 0) }}</span></div>
+  <div class="stat card c-rose"><small>Spent so far</small><b>{{ s.actual|money(cur, 0) }}</b><progress class="{{ 'over' if s.over_total }}" max="100" value="{{ s.percent }}"></progress></div>
+  <div class="stat card brand c-emerald"><small>Remaining</small><b>{{ s.remaining|money(cur, 0) }}</b><span>{{ 'Over budget!' if s.over_total else 'left to spend' }}</span></div>
+  <div class="stat card c-amber"><small>Linked savings</small>{% if goal %}<b>{{ goal.current_saved|money(cur, 0) }}</b><span class="muted">{{ goal.name }} · {{ gs.percent }}%</span>{% else %}<b>-</b><span class="muted">No goal linked</span>{% endif %}</div>
+</div>
+{% if s.planned_over %}<div class="flash warn">{{ icon('alert') }} Your planned categories add up to {{ s.planned|money(cur) }}, which is {{ (s.planned - s.total)|money(cur) }} more than the total budget.</div>{% endif %}
+{% for c in s.over_cats %}<div class="flash warn">{{ icon('alert') }} {{ c.name }} is over budget by {{ (c.actual - c.planned)|money(cur) }}.</div>{% endfor %}
+<div class="grid-2 wide-left">
+  <section class="card" id="categories">
+    <div class="card-head"><h2>Categories</h2><small class="muted">Edit a row and press Save</small></div>
+    <div class="cat-list">
+      <div class="cat-row head"><span>Category</span><span>Planned</span><span>Actual</span><span></span></div>
+      {% for c in event.categories %}
+      <div class="cat-row {{ 'over' if c.actual > c.planned and c.planned > 0 }}">
+        <form method="post" action="/categories/{{ c.id }}/edit" class="cat-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input name="name" value="{{ c.name }}" maxlength="60" required aria-label="Category name">
+          <input name="planned" value="{{ '%.2f'|format(c.planned) }}" inputmode="decimal" aria-label="Planned">
+          <input name="actual" value="{{ '%.2f'|format(c.actual) }}" inputmode="decimal" aria-label="Actual">
+          <button class="btn xs" type="submit">Save</button>
+        </form>
+        <form method="post" action="/categories/{{ c.id }}/delete" data-confirm="Delete {{ c.name }}?"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn danger xs" type="submit" aria-label="Delete {{ c.name }}">×</button></form>
+      </div>{% endfor %}
+      <form method="post" action="/events/{{ event.id }}/categories" class="cat-row add cat-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input name="name" placeholder="New category" maxlength="60" required aria-label="New category name">
+        <input name="planned" placeholder="Planned" inputmode="decimal" aria-label="Planned">
+        <input name="actual" placeholder="Actual" inputmode="decimal" aria-label="Actual">
+        <button class="btn xs" type="submit">Add</button>
+      </form>
+    </div>
+  </section>
+  <section>
+    <div class="card budget-card"><div class="card-head"><h2>Event Budget</h2><small class="muted">{{ 'Spent by category' if s.actual > 0 else 'Planned by category' }}</small></div>
+      <div class="donut-wrap">
+        <div class="donut-box"><canvas id="budgetChart" aria-label="Budget breakdown chart"></canvas>
+          <div class="donut-center"><b>{{ (s.actual if s.actual > 0 else s.planned)|money(cur, 0) }}</b><small>{{ 'Spent' if s.actual > 0 else 'Planned' }}</small></div></div>
+        <ul class="legend-list">{% for c in event.categories %}<li><i class="dotc p{{ loop.index0 % 12 }}"></i><span>{{ c.name }}</span><b>{{ (c.actual if s.actual > 0 else c.planned)|money(cur, 0) }}</b></li>{% else %}<li class="muted">No categories yet.</li>{% endfor %}</ul>
+      </div>
+      <div class="summary-strip"><div><small>Total Budget</small><b>{{ s.total|money(cur, 0) }}</b></div>
+        <div class="rem"><small>Remaining</small><b class="{{ 'bad' if s.remaining < 0 else '' }}">{{ s.remaining|money(cur, 0) }}</b></div></div>
+      <script type="application/json" id="budget-data">{{ chart|tojson }}</script></div>
+    <div class="card"><div class="card-head"><h2>Event details</h2></div>
+      <form class="stack" method="post" action="/events/{{ event.id }}/edit">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label>Name<input name="name" value="{{ event.name }}" required maxlength="80"></label>
+        <div class="row2"><label>Date<input type="date" name="event_date" value="{{ event.event_date.isoformat() }}" required></label>
+        <label>Total budget<input name="total_budget" value="{{ '%.2f'|format(event.total_budget) }}" inputmode="decimal" required></label></div>
+        <label>Linked savings goal<select name="goal_id"><option value="">None</option>{% for g in goals %}<option value="{{ g.id }}" {{ 'selected' if g.id == event.goal_id }}>{{ g.name }}</option>{% endfor %}</select></label>
+        <button class="btn" type="submit">Save event</button>
+      </form>
+      <form method="post" action="/events/{{ event.id }}/delete" data-confirm="Delete this event and its categories?"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn danger sm" type="submit">Delete event</button></form>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/vendor/chart.umd.min.js" defer></script><script src="/static/js/charts.js?v={{ VERSION }}" defer></script>{% endblock %}

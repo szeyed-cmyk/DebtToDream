@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}{% block title %}Payoff plan{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Payoff plan</h1><p class="muted">Monthly budget {{ shown.monthly_budget|money(cur) }} = all minimums + {{ user.extra_payment|money(cur) }} extra. Freed-up minimums roll over automatically.</p></div>
+<form class="inline-form" method="post" action="/debts/extra"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="next" value="/plan"><label class="sr" for="ex">Extra</label><span class="money-input"><i>{{ cur|sym }}</i><input id="ex" name="extra_payment" inputmode="decimal" value="{{ '%.2f'|format(user.extra_payment) }}"></span><button class="btn sm" type="submit">Update extra</button></form></div>
+{% if debts and pl[shown.method].debt_free_date %}<div class="callout-free">{{ icon('check') }} With the <b>{{ shown.method|title }}</b> method you could be debt-free in <b>{{ shown.months }} months</b> ({{ shown.debt_free_date.strftime('%B %Y') }}).</div>{% endif %}
+{% if not debts %}<section class="card"><p class="empty">Add debts first to build a plan. <a href="/debts">Go to debts</a></p></section>{% else %}
+<div class="compare">
+  {% for key, title, sub in [('snowball', 'Snowball', 'Smallest balance first'), ('avalanche', 'Avalanche', 'Highest APR first')] %}
+  {% set p = pl[key] %}{% set o = pl['avalanche' if key == 'snowball' else 'snowball'] %}
+  <section class="card method m-{{ key }} {{ 'chosen' if user.strategy == key }}">
+    <div class="method-head"><div><h2>{{ title }}</h2><small>{{ sub }}</small></div>
+      {% if best == key %}<span class="badge on_track">Least interest</span>{% endif %}{% if user.strategy == key %}<span class="badge chosen">Your choice</span>{% endif %}</div>
+    <div class="method-kpis">
+      <div><small>Debt-free</small><b>{{ p.debt_free_date.strftime('%b %Y') if p.debt_free_date else 'Never' }}</b></div>
+      <div><small>Months</small><b>{{ p.months if p.paid_off else '600+' }}</b></div>
+      <div><small>Total interest</small><b>{{ p.total_interest|money(cur, 0) }}</b></div>
+      <div><small>Interest saved</small><b class="{{ 'good' if o.total_interest > p.total_interest else 'muted' }}">{{ [o.total_interest - p.total_interest, 0]|max|money(cur, 0) }}</b></div>
+    </div>
+    <ol class="order">{% for x in p.payoff_order %}<li><span>{{ x.name }}</span><small>{{ x.date.strftime('%b %Y') }} · month {{ x.month }}</small></li>{% endfor %}</ol>
+    {% for w in p.warnings %}<div class="flash warn sm">{{ icon('alert') }} {{ w }}</div>{% endfor %}
+    <div class="btn-row"><a class="btn ghost sm" href="/plan?method={{ key }}#schedule">View schedule</a>
+    {% if user.strategy != key %}<form method="post" action="/plan/strategy"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="strategy" value="{{ key }}"><button class="btn sm" type="submit">Use {{ title }}</button></form>{% endif %}</div>
+  </section>
+  {% endfor %}
+</div>
+<section class="card" id="schedule">
+  <div class="card-head"><h2>{{ method|title }} schedule</h2><div class="seg"><a class="{{ 'on' if method == 'snowball' }}" href="/plan?method=snowball#schedule">Snowball</a><a class="{{ 'on' if method == 'avalanche' }}" href="/plan?method=avalanche#schedule">Avalanche</a></div></div>
+  <div class="table-wrap"><table class="tbl sched">
+    <thead><tr><th>#</th><th>Month</th>{% for d in debts %}<th class="r">{{ d.name }}</th>{% endfor %}<th class="r">Payment</th><th class="r">Interest</th><th class="r">Principal</th><th class="r">Balance</th></tr></thead>
+    <tbody>{% for r in rows %}<tr class="{{ 'cleared' if r.cleared }}"><td>{{ r.month }}</td><td>{{ r.date.strftime('%b %Y') }}{% for c in r.cleared %}<small class="tag good">{{ c }} paid off</small>{% endfor %}</td>
+      {% for d in debts %}<td class="r">{{ r.per_debt.get(d.id, 0)|money(cur) }}</td>{% endfor %}
+      <td class="r">{{ r.payment|money(cur) }}</td><td class="r">{{ r.interest|money(cur) }}</td><td class="r">{{ r.principal|money(cur) }}</td><td class="r"><b>{{ r.balance|money(cur) }}</b></td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if not all_rows and shown.rows|length > 24 %}<p class="center"><a class="btn ghost sm" href="/plan?method={{ method }}&amp;view=all#schedule">Show all {{ shown.rows|length }} months</a></p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

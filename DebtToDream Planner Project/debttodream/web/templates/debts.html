@@ -1,0 +1,67 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}{% block title %}My Debts{% endblock %}
+{% block content %}
+{% set kt_icons = {'credit_card': 'card', 'personal_loan': 'users', 'car_loan': 'plan', 'student_loan': 'goal', 'mortgage': 'home', 'medical': 'heart'} %}
+<div class="page-head"><div><h1>My Debts</h1><p class="muted">Everything you owe, in one place.</p></div>
+<a class="btn add-pill" href="#add-debt">{{ icon('plus') }} Add Debt</a></div>
+<div class="stats three">
+  <div class="stat card c-rose"><small>Total balance</small><b>{{ total|money(cur, 0) }}</b></div>
+  <div class="stat card c-amber"><small>Minimum payments</small><b>{{ mins|money(cur, 0) }}<i>/mo</i></b></div>
+  <div class="stat card c-violet"><small>Interest this month (est.)</small><b class="bad">{{ interest|money(cur, 0) }}</b></div>
+</div>
+<div class="grid-2 wide-left">
+  <section class="card">
+    <div class="card-head"><h2>Your Debts</h2><small class="muted">{{ debts|length }} item{{ '' if debts|length == 1 else 's' }}</small></div>
+    {% if debts %}
+    <div class="table-wrap"><table class="tbl">
+      <thead><tr><th>Type / Debt</th><th class="r">Balance</th><th class="r">Interest</th><th class="r">Min. Payment</th><th></th></tr></thead>
+      <tbody>{% for d in debts %}<tr>
+        <td><span class="debt-name"><span class="debt-ico kt-{{ d.kind }}">{{ icon(kt_icons.get(d.kind, 'card')) }}</span><span><b>{{ d.name }}</b><small class="tag kt-{{ d.kind }}">{{ kinds.get(d.kind, 'Other') }}</small>{% if d.min_payment <= (d.balance * d.apr / 1200) %}<small class="tag bad">Minimum doesn't cover interest</small>{% endif %}</span></span></td>
+        <td class="r"><b>{{ d.balance|money(cur) }}</b></td><td class="r">{{ '%.2f'|format(d.apr) }}%</td><td class="r"><b>{{ d.min_payment|money(cur) }}</b></td>
+        <td class="r actions"><a class="btn ghost xs" href="/debts/{{ d.id }}/edit">{{ icon('gear') }} Edit</a>
+          <form method="post" action="/debts/{{ d.id }}/delete" data-confirm="Delete {{ d.name }}?"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn danger xs" type="submit">Delete</button></form></td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<p class="empty">No debts yet. Add your first one with the form.</p>{% endif %}
+    <form class="extra-form" method="post" action="/debts/extra">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Extra monthly payment <small>on top of all minimums</small><span class="money-input"><i>{{ cur|sym }}</i><input name="extra_payment" inputmode="decimal" value="{{ '%.2f'|format(user.extra_payment) }}" required></span></label>
+      <button class="btn" type="submit">Save extra</button>
+    </form>
+  </section>
+  <section class="card" id="add-debt">
+    <div class="card-head"><h2>{{ icon('plus') }} Add a debt</h2></div>
+    <form class="stack" method="post" action="/debts">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Name<input name="name" required maxlength="80" placeholder="e.g. Visa Credit Card"></label>
+      <label>Type<select name="kind">{% for k, v in kinds.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+      <label>Current balance<span class="money-input"><i>{{ cur|sym }}</i><input name="balance" inputmode="decimal" required placeholder="0.00"></span></label>
+      <div class="row2"><label>APR %<input name="apr" inputmode="decimal" required placeholder="19.99"></label>
+      <label>Minimum / month<span class="money-input"><i>{{ cur|sym }}</i><input name="min_payment" inputmode="decimal" required placeholder="0.00"></span></label></div>
+      <button class="btn wide" type="submit">Add debt</button>
+    </form>
+  </section>
+</div>
+{% if debts %}
+<section class="card strategy-card">
+  <div class="card-head"><h2>Choose Payoff Strategy</h2><small class="muted">Your choice: <b>{{ chosen|title }}</b></small></div>
+  <form method="post" action="/plan/strategy">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="next" value="/debts">
+    <div class="strategy-pick">
+      <label class="strat snow {{ 'on' if chosen == 'snowball' }}"><input type="radio" name="strategy" value="snowball" {{ 'checked' if chosen == 'snowball' }}>
+        <span class="s-ico">{{ icon('goal') }}</span>
+        <span><b>Snowball</b><small>(smallest balance first)</small><span class="s-meta">{% if pl.snowball.debt_free_date %}Debt-free {{ pl.snowball.debt_free_date.strftime('%b %Y') }} · {% endif %}Interest {{ pl.snowball.total_interest|money(cur, 0) }}</span></span>
+        <span class="tick"></span></label>
+      <label class="strat aval {{ 'on' if chosen == 'avalanche' }}"><input type="radio" name="strategy" value="avalanche" {{ 'checked' if chosen == 'avalanche' }}>
+        <span class="s-ico"><b>%</b></span>
+        <span><b>Avalanche</b><small>(highest interest first)</small><span class="s-meta">{% if pl.avalanche.debt_free_date %}Debt-free {{ pl.avalanche.debt_free_date.strftime('%b %Y') }} · {% endif %}Interest {{ pl.avalanche.total_interest|money(cur, 0) }}</span></span>
+        <span class="tick"></span></label>
+    </div>
+    <div class="strat-actions"><button class="btn ghost" type="submit">Use selected strategy</button>
+      <a class="btn" href="/plan">View Payoff Plan {{ icon('arrow') }}</a></div>
+  </form>
+  {% set cp = pl[chosen] %}
+  {% if cp.debt_free_date %}<div class="free-banner"><span class="fb-ico">{{ icon('check') }}</span><span><b>You could be debt-free in {{ cp.months }} month{{ '' if cp.months == 1 else 's' }}!</b>
+    <small>{% if user.extra_payment %}with an extra {{ user.extra_payment|money(cur, 0) }}/month on top of your minimums{% else %}paying your minimums. Add an extra monthly payment to get there sooner{% endif %} · {{ cp.debt_free_date.strftime('%b %Y') }} ({{ chosen|title }})</small></span></div>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

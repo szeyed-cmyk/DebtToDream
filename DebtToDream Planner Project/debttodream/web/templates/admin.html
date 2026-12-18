@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block title %}Admin{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Admin</h1><p class="muted">Manage user accounts. Admins cannot see users' financial details here.</p></div></div>
+{% if sqlite_backup %}<section class="card admin-backup"><div class="card-head"><h2>Database backup</h2><a class="btn sm" href="/admin/backup-db" download>Download DB backup</a></div><p class="muted">Downloads a full copy of the SQLite database file, named with today's date. Keep it private.</p></section>{% endif %}
+<div class="stats three"><div class="stat card c-indigo"><small>Users</small><b>{{ stats.users }}</b></div><div class="stat card c-emerald"><small>Active</small><b>{{ stats.active }}</b></div><div class="stat card c-violet"><small>Admins</small><b>{{ stats.admins }}</b></div></div>
+<section class="card">
+  <div class="card-head"><h2>Users</h2><form class="inline-form" method="get" action="/admin"><input name="q" value="{{ q }}" placeholder="Search users" maxlength="40" aria-label="Search users"><button class="btn sm" type="submit">Search</button></form></div>
+  <div class="table-wrap"><table class="tbl">
+    <thead><tr><th>User</th><th>Role</th><th class="r">Debts</th><th class="r">Goals</th><th>Joined</th><th>Last sign-in</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for u in users %}<tr>
+      <td><b>{{ u.display_name or u.username }}</b><small class="tag">{{ u.username }}</small>{% if u.is_demo %}<small class="tag">demo</small>{% endif %}</td>
+      <td>{{ 'Admin' if u.is_admin else 'User' }}</td><td class="r">{{ debt_counts.get(u.id, 0) }}</td><td class="r">{{ goal_counts.get(u.id, 0) }}</td>
+      <td>{{ u.created_at.strftime('%d %b %Y') }}</td><td>{{ u.last_login.strftime('%d %b %Y %H:%M') if u.last_login else 'Never' }}</td>
+      <td><span class="badge {{ 'on_track' if u.is_active else 'behind' }}">{{ 'Active' if u.is_active else 'Disabled' }}</span></td>
+      <td class="r">{% if u.id != user.id %}<form method="post" action="/admin/users/{{ u.id }}/toggle"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn {{ 'danger' if u.is_active else '' }} xs" type="submit">{{ 'Disable' if u.is_active else 'Enable' }}</button></form>{% endif %}</td>
+    </tr>{% else %}<tr><td colspan="8" class="empty">No users found.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}

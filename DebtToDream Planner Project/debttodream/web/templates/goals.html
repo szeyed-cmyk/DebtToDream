@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}{% block title %}Savings Goals{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Savings Goals</h1><p class="muted">Set a target and a date. We'll tell you the monthly amount and if you're on track.</p></div>
+<a class="btn add-pill" href="#new-goal">{{ icon('plus') }} New Goal</a></div>
+<div class="grid-2 wide-left">
+  <section>
+    <div class="goal-cards">{% for c in cards %}{% set g = c.goal %}{% set s = c.s %}
+      <article class="card goal-card dream-goal">
+        <div class="card-head"><h2><span class="goal-ico">{{ icon('heart' if 'wedding' in g.name|lower else 'goal') }}</span>{{ g.name }}</h2><span class="badge {{ s.status }}">{{ c.label }}</span></div>
+        <div class="goal-hero"><small>Your Goal</small><b>{{ g.target_amount|money(cur, 0) }}</b></div>
+        <div class="goal-facts">
+          <div>{{ icon('calendar') }}<span><small>Target Date</small><b>{{ g.target_date.strftime('%b %Y') }}</b></span></div>
+          <div>{{ icon('goal') }}<span><small>Monthly Savings</small><b>{{ s.required_monthly|money(cur, 0) }}</b></span></div>
+          <div>{{ icon('check') }}<span><small>Saved So Far</small><b>{{ g.current_saved|money(cur, 0) }}</b></span></div>
+        </div>
+        <progress max="100" value="{{ s.percent }}"></progress>
+        <div class="pct-line"><span>{{ g.current_saved|money(cur, 0) }} of {{ g.target_amount|money(cur, 0) }}</span><b>{{ s.percent }}% Complete</b></div>
+        <div class="goal-foot"><small class="muted">{{ s.months_left }} months left · projected {{ s.projected_date.strftime('%b %Y') if s.projected_date else '-' }}</small>
+          <a class="btn sm" href="/goals/{{ g.id }}">Update Plan {{ icon('arrow') }}</a></div>
+      </article>{% else %}<div class="card"><p class="empty">No goals yet. Create your first one, such as a Wedding fund or an Emergency fund.</p></div>{% endfor %}
+    </div>
+  </section>
+  <section class="card" id="new-goal">
+    <div class="card-head"><h2>{{ icon('plus') }} New goal</h2></div>
+    <form class="stack" method="post" action="/goals">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Goal name<input name="name" required maxlength="80" placeholder="e.g. Wedding fund"></label>
+      <label>Target amount<span class="money-input"><i>{{ cur|sym }}</i><input name="target_amount" inputmode="decimal" required placeholder="25000"></span></label>
+      <label>Target date<input type="date" name="target_date" required value="{{ default_date }}"></label>
+      <label>Already saved<span class="money-input"><i>{{ cur|sym }}</i><input name="current_saved" inputmode="decimal" value="0"></span></label>
+      <button class="btn wide" type="submit">Create goal</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

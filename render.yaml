@@ -1,0 +1,35 @@
+# DebtToDream Planner v1.1.0 - Render Blueprint (public demo, embeddable on Vibe96)
+# Developer: Syed Abue Tayeb Al-Zeyed
+# Render > New > Blueprint > pick this repository. For real use set DEMO_MODE to "false".
+services:
+  - type: web
+    name: debttodream
+    runtime: python
+    plan: free
+    rootDir: "DebtToDream Planner Project"
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*" --no-server-header
+    healthCheckPath: /healthz
+    autoDeploy: false
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: APP_ENV
+        value: production
+      - key: DEMO_MODE
+        value: "true"
+      - key: DEMO_PASSWORD
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: FRAME_ANCESTORS
+        value: "https://vibe96.com https://*.vibe96.com"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: debttodream-db
+          property: connectionString
+databases:
+  - name: debttodream-db
+    plan: free
+    databaseName: debttodream
+    user: debttodream

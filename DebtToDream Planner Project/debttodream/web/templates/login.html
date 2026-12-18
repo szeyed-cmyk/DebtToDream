@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block title %}Sign in{% endblock %}{% block bodyclass %}auth{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  {% include "_auth_side.html" %}
+  <form class="auth-card card" method="post" action="/login" autocomplete="on">
+    <h1>Welcome back</h1>
+    <p class="muted">Sign in to your plan.</p>
+    {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Username<input name="username" value="{{ username }}" required maxlength="40" autocomplete="username" autocapitalize="none"></label>
+    <label>Password<input type="password" name="password" required maxlength="128" autocomplete="current-password"></label>
+    <p class="right-link"><a href="/forgot-password">Forgot password?</a></p>
+    <button class="btn wide" type="submit">Sign in</button>
+    {% if ALLOW_SIGNUP %}<p class="muted center">New here? <a href="/signup">Create a free account</a></p>{% endif %}
+    {% if DEMO_MODE %}<p class="muted center"><a href="/">Try the one-click demo</a></p>{% endif %}
+  </form>
+</div>
+{% endblock %}

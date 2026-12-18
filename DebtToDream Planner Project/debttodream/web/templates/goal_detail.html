@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}{% block title %}{{ goal.name }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><a class="back" href="/goals">← Savings goals</a><h1>{{ goal.name }}</h1></div><span class="badge lg {{ s.status }}">{{ label }}</span></div>
+<div class="stats">
+  <div class="stat card c-emerald"><small>Saved</small><b>{{ goal.current_saved|money(cur, 0) }}</b><progress max="100" value="{{ s.percent }}"></progress><span class="muted">{{ s.percent }}% of {{ goal.target_amount|money(cur, 0) }}</span></div>
+  <div class="stat card brand c-indigo"><small>Needed per month</small><b>{{ s.required_monthly|money(cur) }}</b><span>{{ s.months_left }} months to {{ goal.target_date.strftime('%b %Y') }}</span></div>
+  <div class="stat card c-sky"><small>Your recent pace</small><b>{{ s.pace|money(cur) }}<i>/mo</i></b><span class="muted">average of the last 6 months</span></div>
+  <div class="stat card c-amber"><small>Projected completion</small><b class="{{ 'bad' if s.status in ('behind', 'overdue') else 'good' }}">{{ s.projected_date.strftime('%b %Y') if s.projected_date else 'Add deposits' }}</b><span class="muted">{{ s.remaining|money(cur, 0) }} to go</span></div>
+</div>
+{% if s.status == 'behind' %}<div class="flash warn">{{ icon('alert') }} At your current pace you'll finish after the target date. Save {{ s.required_monthly|money(cur) }} a month to catch up.</div>{% endif %}
+<div class="grid-2">
+  <section class="card">
+    <div class="card-head"><h2>Record a deposit</h2></div>
+    <form class="stack" method="post" action="/goals/{{ goal.id }}/deposits">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="row2"><label>Amount<span class="money-input"><i>{{ cur|sym }}</i><input name="amount" inputmode="decimal" required placeholder="0.00"></span></label>
+      <label>Date<input type="date" name="deposit_date" value="{{ today }}" required></label></div>
+      <label>Note<input name="note" maxlength="120" placeholder="Optional"></label>
+      <button class="btn" type="submit">Add deposit</button>
+    </form>
+    <h3>Deposits</h3>
+    <ul class="list">{% for d in goal.deposits %}<li><span><b>{{ d.amount|money(cur) }}</b><small>{{ d.deposit_date.strftime('%d %b %Y') }}{% if d.note %} · {{ d.note }}{% endif %}</small></span>
+      <form method="post" action="/deposits/{{ d.id }}/delete" data-confirm="Remove this deposit?"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn danger xs" type="submit">Remove</button></form></li>
+    {% else %}<li class="empty">No deposits yet.</li>{% endfor %}</ul>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Edit goal</h2></div>
+    <form class="stack" method="post" action="/goals/{{ goal.id }}/edit">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Goal name<input name="name" required maxlength="80" value="{{ goal.name }}"></label>
+      <label>Target amount<span class="money-input"><i>{{ cur|sym }}</i><input name="target_amount" inputmode="decimal" required value="{{ '%.2f'|format(goal.target_amount) }}"></span></label>
+      <label>Target date<input type="date" name="target_date" required value="{{ goal.target_date.isoformat() }}"></label>
+      <label>Saved so far<span class="money-input"><i>{{ cur|sym }}</i><input name="current_saved" inputmode="decimal" value="{{ '%.2f'|format(goal.current_saved) }}"></span></label>
+      <button class="btn" type="submit">Save goal</button>
+    </form>
+    <form method="post" action="/goals/{{ goal.id }}/delete" data-confirm="Delete this goal and all its deposits?"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn danger sm" type="submit">Delete goal</button></form>
+  </section>
+</div>
+{% endblock %}
