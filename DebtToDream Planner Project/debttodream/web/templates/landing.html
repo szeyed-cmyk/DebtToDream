@@ -2,7 +2,8 @@
 {% block content %}
 <header class="lp-nav">
   <a class="brand" href="/">{{ logo() }}<span>DebtToDream<small>Planner</small></span></a>
-  <nav><a href="#about">About</a><a href="#methods">Snowball vs Avalanche</a><a href="#features">Features</a>{% if user %}<a class="btn sm" href="/dashboard">Open my plan</a>{% else %}<a href="/login">Sign in</a>{% endif %}</nav>
+  <nav><a href="#about">About</a><a href="#methods">Snowball vs Avalanche</a><a href="#features">Features</a>{% if user %}
+    <a class="btn sm" href="/dashboard">Open my plan</a>{% else %}</nav>
 </header>
 
 <section class="hero sales-hero">
